@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import { UpdatePanel } from './update-panel.jsx';
+import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Picker } from './picker.jsx';
 import { decisionModelStatus, modelLabel } from '../display.js';
@@ -13,7 +14,7 @@ const modes = { auto: '自动选择', shadow: '仅观察', off: '暂停决策' }
 const modeHelp = { auto: '由决策模型选择执行模型，无法确定时使用回退档位。', shadow: '记录决策模型的建议，实际使用回退档位执行。', off: '暂停调用决策模型，直接使用回退档位执行。' };
 const savedListeners = new Set();
 
-export function ModelSettings({ request, onSaved, current, service, onClose }) {
+export function ModelSettings({ updater, request, onSaved, current, service, onClose }) {
   const editorId = useId();
   const [catalog, setCatalog] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -25,6 +26,8 @@ export function ModelSettings({ request, onSaved, current, service, onClose }) {
   const [editingId, setEditingId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
   const consentResolver = useRef(null);
+  const updateState = useSyncExternalStore(updater.subscribe, updater.getSnapshot);
+  const installing = updateState.busy === 'installing' || updateState.pending;
   const dirty = draft && JSON.stringify(draft) !== JSON.stringify(editable(catalog));
   const cloudSelected = draft?.decisionModel === CLOUD_DECISION_MODEL;
   const guard = useUnsavedGuard({ dirty: Boolean(dirty), busy: busy || preferenceBusy || Boolean(consentPrompt) || Boolean(removingId), onSave: () => save(), onClose });
@@ -135,10 +138,11 @@ export function ModelSettings({ request, onSaved, current, service, onClose }) {
     finally { setBusy(false); }
   }
   return <div className="dar-model-settings" ref={guard.rootRef}>
+    <UpdatePanel updater={updater} update={updateState} dirty={Boolean(dirty)} saving={!draft || busy || preferenceBusy} />
     {error && <div className="dar-error" role="alert">{error}</div>}
     {notice && <div className="dar-success" role="status">{notice}</div>}
     {!draft ? <div className="dar-empty"><p>正在读取路由配置…</p>{error && <button className="dar-button" onClick={() => void load(true)}>重新载入</button>}</div> : <form onSubmit={save}>
-      <fieldset disabled={busy} className="dar-settings-fields">
+      <fieldset disabled={busy || installing} className="dar-settings-fields">
         <div className="dar-mode-setting"><div className="dar-mode-setting-row"><div><h2>路由模式</h2><p>自动保存，从下一轮生效。</p></div><Picker label="路由模式" value={draft.mode} disabled={busy || preferenceBusy} onChange={mode => void preference({ mode })} options={Object.entries(modes).map(([value, label]) => ({ value, label }))} /></div><p className="dar-mode-help">{modeHelp[draft.mode]}</p></div>
         <div className="dar-settings-options dar-sidebar-setting"><div><h2>侧边栏入口</h2><p>切换后立即生效，无需单独保存。</p></div><Picker label="侧边栏入口" value={draft.sidebarEnabled ? 'on' : 'off'} disabled={busy || preferenceBusy} onChange={value => void preference({ sidebarEnabled: value === 'on' })} options={[{ value: 'on', label: '开启（默认）' }, { value: 'off', label: '关闭' }]} /></div>
         <section className="dar-decision-settings" aria-label="决策模型设置">
@@ -157,7 +161,7 @@ export function ModelSettings({ request, onSaved, current, service, onClose }) {
         <div className="dar-route-controls"><button type="button" className="dar-button" disabled={draft.candidates.length >= 6} onClick={add}>＋ 添加路由档位</button><label>无法确定时使用<Picker label="回退档位" value={draft.fallback} disabled={busy} onChange={value => { setNotice(''); setDraft({ ...draft, fallback: value }); }} options={draft.candidates.map(candidate => ({ value: candidate.id, label: candidate.label || '未命名路由', description: modelLabel(candidate.provider, candidate.model) }))} /></label></div>
         <p className="dar-inline-note">描述和补充说明会一起交给所选的决策模型。保持简洁，说明各自擅长与不适合的任务；它们不依赖名称、标识或排列顺序来表达优先级。</p>
       </fieldset>
-      <div className="dar-save-row"><span>{dirty ? '模型配置有未保存的修改' : '模型配置已同步'}</span><div><button type="button" className="dar-button" disabled={busy || preferenceBusy} onClick={() => void load(true)}>{dirty ? '放弃修改并重新载入' : '重新载入'}</button><button className="dar-primary" type="submit" disabled={busy || preferenceBusy || !dirty}>{busy ? '正在保存…' : '保存模型配置'}</button></div></div>
+      <div className="dar-save-row"><span>{dirty ? '模型配置有未保存的修改' : '模型配置已同步'}</span><div><button type="button" className="dar-button" disabled={busy || preferenceBusy} onClick={() => void load(true)}>{dirty ? '放弃修改并重新载入' : '重新载入'}</button><button className="dar-primary" type="submit" disabled={installing || busy || preferenceBusy || !dirty}>{busy ? '正在保存…' : '保存模型配置'}</button></div></div>
     </form>}
     <Modal open={Boolean(removing)} title="删除路由档位？" closeLabel="取消" onClose={() => setRemovingId(null)} footer={<div className="dar-dialog-actions"><button className="dar-button" onClick={() => setRemovingId(null)}>取消</button><button className="dar-danger-button" onClick={() => remove(removingId)}>删除档位</button></div>}><p className="dar-dialog-copy">确定删除「{removing?.label || '未命名路由'}」？删除先保留在草稿中，保存模型配置后才会生效。</p>{removingId === draft?.fallback && <p className="dar-dialog-copy">这是当前回退档位，删除后将改用「{draft?.candidates.find(candidate => candidate.id !== removingId)?.label}」。</p>}</Modal>
     <Modal open={Boolean(consentPrompt)} title="启用云端决策前，请确认" closeLabel="放弃" onClose={() => answerConsent(false)} footer={<div className="dar-dialog-actions"><button className="dar-button" onClick={() => answerConsent(false)}>放弃</button><button className="dar-danger-button" onClick={() => answerConsent(true)}>我已了解</button></div>}><div className="dar-cloud-warning" role="alert"><strong>此操作可能将相关数据传输到 System One 模型提供商的服务器！</strong><p>包括本轮任务内容、近期对话上下文、路由档位的用途描述和补充说明。请注意甄别提供商，并确认你愿意向其传输这些数据。</p><p>目标接口：<code>{consentPrompt?.endpoint}</code><br />决策模型：{consentPrompt?.model}</p><p>选择“我已了解”后可继续配置。保存后，对话选择“自动”且路由模式为“自动选择”或“仅观察”时会发送云端请求；“暂停决策”不会发送。</p></div></Modal>

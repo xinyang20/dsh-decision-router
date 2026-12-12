@@ -1,3 +1,6 @@
+import { version } from '../../package.json';
+import { createUpdater } from './updates.js';
+import { connectPluginManager } from './compatibility.js';
 import React, { useEffect, useState } from 'react';
 import { css } from './style.js';
 import { ModelSettings } from './model-settings.jsx';
@@ -72,13 +75,15 @@ function HeaderButton({ boundSessionId, open }) {
   return <button className="dar-header-button" onClick={open} title="查看自动选模状态与记录"><Icon size={16} /><span>{name}{selected ? ` · ${selected}` : ''}</span></button>;
 }
 
-function SettingsPage({ actions, close }) {
+function SettingsPage({ actions, close, updater }) {
   const { data, error, refresh } = useStateFeed();
-  return <section className="dar dar-settings-subpage" aria-label="自动选模设置"><h1>自动选模</h1><p className="dar-settings-lead">选择决策方式，定义各执行模型的任务分工。</p>{error && <div className="dar-error" role="alert">{error}</div>}<ModelSettings request={api} current={data?.modelSettings} service={data?.service} onClose={close} onSaved={saved => { actions.modelsSaved(saved); void refresh(); }} /></section>;
+  return <section className="dar dar-settings-subpage" aria-label="自动选模设置"><h1>自动选模</h1><p className="dar-settings-lead">选择决策方式，定义各执行模型的任务分工。</p>{error && <div className="dar-error" role="alert">{error}</div>}<ModelSettings updater={updater} request={api} current={data?.modelSettings} service={data?.service} onClose={close} onSaved={saved => { actions.modelsSaved(saved); void refresh(); }} /></section>;
 }
 
 export const inject = ['slots', 'layout', 'uiWorkspace', 'locale', 'shortcuts'];
 export function apply(ctx) {
+  const updater = createUpdater(version);
+  connectPluginManager(ctx, updater);
   installChineseLocale(ctx);
   installUnsavedGuardShortcuts(ctx);
   let sidebarVisible = true;
@@ -88,7 +93,7 @@ export function apply(ctx) {
   ctx.effect(() => { const style = document.createElement('style'); style.textContent = css; document.head.append(style); return () => style.remove(); });
   const actions = { back: () => ctx.layout.selectPanel(null), modelsSaved: syncSettings };
   ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL, inject: () => ({ actions }) }, Page));
-  ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: PANEL, order: 15, label: () => '自动选模', inject: () => ({ actions }) }, SettingsPage));
+  ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: PANEL, order: 15, label: () => '自动选模', inject: () => ({ actions, updater }) }, SettingsPage));
   ctx.slots.inject('sidebar.panellist', () => {
     let dispose;
     let active = true;

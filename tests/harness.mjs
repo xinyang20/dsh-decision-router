@@ -2,18 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { importDsh, dshVersion } from '../scripts/runtime.mjs';
+import { importDsh, dshVersion, installedPackage } from '../scripts/runtime.mjs';
 import * as routerPlugin from '../src/index.js';
 import { AUTO_PROVIDER, AUTO_MODEL } from '../src/auto-model.js';
 
 const { Context } = await importDsh('@deepseek-ai/cordis');
 const { LlmRuntime, LlmAdapter, createUserMessage } = await importDsh('@deepseek-ai/dsh-llm');
 const { default: AgentRegistry, installModelSelection } = await importDsh('@deepseek-ai/dsh-agent');
-const { default: SessionRegistry } = await importDsh('@deepseek-ai/dsh-session');
+const session = await importDsh('@deepseek-ai/dsh-session');
+const SessionRegistry = session.default ?? (await importDsh('@deepseek-ai/dsh-session-store')).default;
 const { default: SessionProjectionRegistry } = await importDsh('@deepseek-ai/dsh-session-projection');
 const { default: SystemPrompt } = await importDsh('@deepseek-ai/dsh-system-prompt');
 const { default: ToolRuntime, defineTool } = await importDsh('@deepseek-ai/dsh-tools');
-const NativeExecutor = await importDsh('@deepseek-ai/dsh-tool-executor-native');
+const { manifest: base } = await installedPackage('@deepseek-ai/dsh-base');
+const SessionData = base.dependencies['@deepseek-ai/dsh-session-data-persisted']
+  ? (await importDsh('@deepseek-ai/dsh-session-data-persisted')).default : null;
+const NativeExecutor = await importDsh(base.dependencies['@deepseek-ai/dsh-tool-registry-native']
+  ? '@deepseek-ai/dsh-tool-registry-native' : '@deepseek-ai/dsh-tool-executor-native');
 const { default: AgentLoop } = await importDsh('@deepseek-ai/dsh-agent-loop');
 
 export async function createHarness(config = {}, { toolStep = false, unavailable = [], onTool, useDefaultStorage = false } = {}) {
@@ -48,6 +53,7 @@ export async function createHarness(config = {}, { toolStep = false, unavailable
       }
     }
   }
+  if (SessionData) await ctx.plugin(SessionData, {}).await();
   for (const [plugin, cfg] of [[SessionProjectionRegistry, {}], [SessionRegistry, {}], [AgentRegistry, {}], [LlmRuntime, {}], [SystemPrompt, { includeHarnessIdentity: false, includeRuntimeContext: false }], [ToolRuntime, {}], [NativeExecutor, {}], [AgentLoop, {}]]) await ctx.plugin(plugin, cfg).await();
   ctx.llm.registerAdapter(['local-fixture'], new FixtureAdapter());
   ctx.tools.register(defineTool({ name: 'fixture_add', description: 'Local deterministic integration fixture; adds two numbers.', parameters: { a: { type: 'number', required: true }, b: { type: 'number', required: true } }, output: { schema: { type: 'number' }, render: (_args, result) => [{ type: 'text', text: String(result) }] }, execute: ({a,b}) => { toolResults.push(a+b); onTool?.(); return a+b; } }));
