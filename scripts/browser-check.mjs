@@ -27,6 +27,9 @@ export async function checkBrowser(origin, cookie) {
     await sidebar.click();
     await page.getByRole('heading', { name: '路由记录' }).waitFor();
     assert.equal(await button('检查更新').count(), 0);
+    // Leave the panel before removing its entry so reload restores a valid conversation.
+    await button('返回对话').click();
+    await page.getByRole('heading', { name: '路由记录' }).waitFor({ state: 'detached' });
     await openSettings();
     await button('侧边栏入口').click();
     await page.getByRole('option', { name: '关闭', exact: true }).click();
@@ -64,10 +67,14 @@ export async function checkBrowser(origin, cookie) {
         return response.ok && (await response.json()).sidebarEnabled === false;
       }, undefined, { timeout: 30000 });
     }
-    const restored = page.waitForResponse(response =>
-      response.url() === origin + "/dsh-auto-router/api/state" && response.ok());
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    assert.equal((await (await restored).json()).modelSettings.sidebarEnabled, false);
+    const [restored] = await Promise.all([
+      page.waitForResponse(response => response.url() === origin + '/dsh-auto-router/api/state' && response.ok()),
+      page.reload({ waitUntil: 'load' }),
+    ]);
+    assert.equal((await restored.json()).modelSettings.sidebarEnabled, false);
+    // DSH can dismiss an open dialog as it restores the selected conversation.
+    await page.getByRole('treeitem', { selected: true }).first().waitFor();
+    await button('发送消息').waitFor();
     await openSettings();
     assert.equal(await button('侧边栏入口').innerText(), '关闭');
   } finally {
