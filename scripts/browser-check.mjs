@@ -67,14 +67,14 @@ export async function checkBrowser(origin, cookie) {
         return response.ok && (await response.json()).sidebarEnabled === false;
       }, undefined, { timeout: 30000 });
     }
-    const [restored] = await Promise.all([
-      page.waitForResponse(response => response.url() === origin + '/dsh-auto-router/api/state' && response.ok()),
-      page.reload({ waitUntil: 'load' }),
-    ]);
-    assert.equal((await restored.json()).modelSettings.sidebarEnabled, false);
+    await page.reload({ waitUntil: 'load' });
     // DSH can dismiss an open dialog as it restores the selected conversation.
     await page.getByRole('treeitem', { selected: true }).first().waitFor();
     await button('发送消息').waitFor();
+    // A poll from the old document may finish during reload. Query the new session directly.
+    const restored = await page.request.get(origin + '/dsh-auto-router/api/state');
+    assert.equal(restored.status(), 200);
+    assert.equal((await restored.json()).modelSettings.sidebarEnabled, false);
     await openSettings();
     assert.equal(await button('侧边栏入口').innerText(), '关闭');
   } finally {
