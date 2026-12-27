@@ -1,27 +1,25 @@
-import React from 'react';
-import { Picker } from './picker.jsx';
+import React, { useSyncExternalStore } from 'react';
 
-export function UpdatePanel({ updater, update, dirty, saving }) {
-  const { current, versions, selected, busy, pending, message, error } = update;
-  const locked = Boolean(busy || pending);
-  const options = versions.map(version => ({
-    value: version, label: 'v' + version + (version === current ? ' · 当前版本' : ''),
-  }));
-  return <section className="dar-mode-setting dar-updates" aria-label="插件更新">
+const hints = {
+  registry: '已通过 npm 安装。在 DSH 插件详情页检查并确认更新。',
+  git: '当前使用固定 Git 提交。通过原仓库更新，或按安装说明手动迁移至 npm。',
+  manual: '此来源未提供注册表更新。开发目录请手动维护。切换至 npm 前请先确认目标版本可用，并记下原安装来源。',
+  restricted: '当前插件不可修改或未正常加载，请在有管理权限的 DSH 中检查插件状态。',
+  unavailable: '无法读取安装来源，请在有管理权限的 DSH 中查看插件详情。',
+};
+
+export function UpdatePanel({ updater, close, dirty, saving }) {
+  const { current, source, canOpen } = useSyncExternalStore(updater.subscribe, updater.getSnapshot);
+  return <section className="dar-mode-setting dar-updates" aria-label="插件更新" data-update-source={source}>
     <div className="dar-mode-setting-row">
-      <div><h2>插件更新</h2><p>当前版本 v{current}</p></div>
-      <button type="button" className="dar-button" disabled={locked} onClick={updater.check}>检查更新</button>
+      <div><h2>插件更新</h2><p>当前运行 v{current}</p></div>
+      {canOpen && <button type="button" className="dar-button" disabled={dirty || saving} onClick={() => updater.open(close)}>管理插件</button>}
     </div>
-    {versions.length > 0 && <div className="dar-mode-setting-row">
-      <Picker label="选择插件版本" value={selected || undefined} options={options} disabled={locked} onChange={updater.select} />
-      <button type="button" className="dar-button" disabled={locked || !selected || dirty || saving} onClick={updater.install}>
-        {selected === current ? '重新安装' : '安装所选版本'}
-      </button>
-    </div>}
-    {busy && <progress aria-label={message} />}
-    {(message || error) && <p className={error ? 'dar-inline-error' : 'dar-mode-help'} role={error ? 'alert' : 'status'}>{error || message}</p>}
-    {versions.length > 0 && !locked && <p className="dar-mode-help">{dirty
-      ? '请先保存或放弃模型配置的修改，再安装插件。'
-      : '由 DSH 检查兼容性并安装。回退到旧版后，可从插件管理页更新。'}</p>}
+    <p className="dar-mode-help" role="status">{dirty ? '请先保存或放弃模型配置的修改，再管理插件。' : hints[source]}{!canOpen && '请手动打开「插件 → dsh-decision-router」。'}</p>
+    <p className="dar-mode-help">
+      <a href="https://github.com/xinyang20/dsh-decision-router/releases" target="_blank" rel="noopener noreferrer">版本记录</a>
+      {' · '}
+      <a href="https://github.com/xinyang20/dsh-decision-router#安装" target="_blank" rel="noopener noreferrer">安装与迁移说明</a>
+    </p>
   </section>;
 }

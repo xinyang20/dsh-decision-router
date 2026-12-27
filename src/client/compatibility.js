@@ -1,6 +1,7 @@
 // Cordis resolves optional services when their providers become available.
 export function connectPluginManager(ctx, updater) {
   ctx.inject(['remote', 'remote.pluginManager'], scope => updater.connect(scope.remote.pluginManager));
+  ctx.inject(['pluginNavigation'], scope => updater.navigateWith(scope.pluginNavigation));
 }
 
 // Remote stubs enforce exact arity even when the newer TypeScript argument is optional.

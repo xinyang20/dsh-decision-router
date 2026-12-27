@@ -11,33 +11,34 @@
 - **原生设置体验**：“设置 → 自动选模”统一编辑配置，选择器沿用 DSH 菜单风格。侧边栏默认开启，提供只读总览和最近路由记录，也可在设置中关闭。
 - **明确回退**：决策超时、服务失败或置信度不足时使用你指定的回退路由。本地失败不会自行转向云端，云端失败也不会换用其他决策服务。
 
-插件 v0.3.1 声明支持 DSH `>=0.2.3-alpha.2 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`。实际安装验证覆盖 `0.2.3-alpha.2`、`0.2.3-alpha.4`、`0.3.0-rc.1`、`0.3.0-rc.5` 和 `0.4.0-alpha.1`。使用 DSH `0.2.0-rc.2` 的用户请保留插件 `v0.1.0`。
-
 ## 安装
 
-准备已能运行的 DSH。插件安装需要 Node.js `^24.22.3 || >=26.13.1` 和 pnpm；在 DSH 中先配置可用的执行模型及其凭据。
-
-从 GitHub 安装 `v0.3.1`：
+推荐在 DSH「插件 → 添加插件」输入 [dsh-decision-router](https://www.npmjs.com/package/dsh-decision-router)，也可在终端执行以下命令。示例使用 web 配置。
 
 ```sh
-dsh plugin --profile web add github:xinyang20/dsh-decision-router#v0.3.1
+dsh plugin --profile web add dsh-decision-router
 ```
 
-仓库包含预构建的 `lib/client.js`，插件安装无需执行 `prepare`。`#v0.3.1` 指定发布标签；需要固定到具体提交时可将标签替换为提交 ID。Git 安装由 DSH 调用 pnpm 完成，参见 [DSH 安装教程](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)及 [pnpm Git 来源说明](https://pnpm.io/package-sources#git-repository)。
+安装需要 Node.js `^24.22.3 || >=26.13.1` 和 pnpm。安装包已包含客户端，不会下载决策模型或启动本地服务。打开 DSH Web，按提示重启或刷新。使用前请在 DSH 中配置执行模型及其凭据。
 
-也可从 [Releases](https://github.com/xinyang20/dsh-decision-router/releases) 下载预构建安装包，在下载目录执行：
+如需固定 Git 标签或从 [GitHub Release](https://github.com/xinyang20/dsh-decision-router/releases/tag/v0.3.2) 的附件恢复，可改用以下任一命令。这些来源需手动维护。
 
 ```sh
-dsh plugin --profile web add ./dsh-decision-router-0.3.1.tgz
+dsh plugin --profile web add github:xinyang20/dsh-decision-router#v0.3.2
+dsh plugin --profile web add ./dsh-decision-router-0.3.2.tgz
 ```
-
-安装后打开 DSH Web；若当前页面未出现插件入口，重启 DSH 并刷新页面。插件安装本身不会下载决策模型或启动本地推理服务。
 
 ## 更新与回退
 
-在「设置 → 自动选模」点击「检查更新」后，插件才会向 GitHub 请求最近 100 条发布记录。列表只显示附带对应安装包的正式版本。检查更新只查询公开版本信息，任务内容、模型配置和密钥均留在本机。
+- **npm 安装**　进入「设置 → 自动选模 → 管理插件」，在 DSH 插件详情页查看并确认更新。请先保存或放弃未提交的模型修改。若无法跳转，直接打开「插件 → dsh-decision-router」。插件不会自行安装更新或查询 GitHub。
+- **从 GitHub 或本地包迁移**　先确认 npm 包可用，记下旧版来源、启用状态和路由配置。在同一 DSH 配置的插件页移除旧来源，再添加同名 npm 包。按提示重启后核对版本、偏好和路由。旧版被禁用时也可直接从宿主插件页操作。
+- **回退**　通过宿主插件页移除当前版本，重新安装原来源或对应的 [Release 附件](https://github.com/xinyang20/dsh-decision-router/releases)。如需恢复注册表更新，再切换回 npm 来源。
 
-选择版本后点击「安装所选版本」或「重新安装」。请先保存或放弃未提交的模型修改。DSH 会在当前配置中检查兼容性并执行安装，完成后按提示刷新页面或重启。若旧版无法加载，或回退后缺少更新入口，请通过 DSH 的插件管理页安装兼容版本。
+## DSH 兼容性
+
+允许加载的范围为 `>=0.2.3-alpha.2 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-alpha.1`。保留历史预发布版例外，最后一个区间不设上限。使用 DSH `0.2.0-rc.2` 的用户请保留插件 `v0.1.0`。
+
+v0.3.2 安装验证覆盖 `0.2.3-alpha.2`、`0.2.3-alpha.4`、`0.3.0-rc.5`、`0.4.0-alpha.3` 和 `0.4.0-rc.1`。后续版本请查看 [兼容性检查](https://github.com/xinyang20/dsh-decision-router/actions/workflows/compatibility.yml)。
 
 ## 首次配置
 
@@ -66,7 +67,7 @@ dsh plugin --profile web add ./dsh-decision-router-0.3.1.tgz
 在本机单独克隆同版本仓库，用于准备和启动服务。准备 Node.js、pnpm；使用 Laya 时还需要 [uv](https://docs.astral.sh/uv/)。
 
 ```sh
-git clone --branch v0.3.1 --depth 1 https://github.com/xinyang20/dsh-decision-router.git
+git clone --branch v0.3.2 --depth 1 https://github.com/xinyang20/dsh-decision-router.git
 cd dsh-decision-router
 pnpm install --frozen-lockfile
 ```
@@ -117,12 +118,12 @@ pnpm run decision:serve
 ```sh
 pnpm run check
 pnpm --silent run check:host discover
-pnpm run check:host test 0.4.0-alpha.1
+pnpm run check:host test 0.4.0-rc.1
 ```
 
-宿主检查需要本机 Chrome。它将指定版 DSH 安装到 `.runtime/hosts`，在隔离的 DSH_HOME 中安装打包后的插件，运行选模与工具调用测试，再检查 API 鉴权、只读侧边栏、设置和更新交互。常规检查使用模拟的 GitHub 版本列表。需要验证切换时，可在构建和打包后执行 `DSH_CHECK_BROWSER=1 DSH_INSTALL_RELEASE=0.2.0 pnpm run verify-package`，在基线宿主中安装公开的旧版并核对偏好。
+宿主检查需要本机 Chrome。脚本将指定版本安装到 `.runtime/hosts`，在独立的 DSH_HOME 中安装插件，验证路由、工具调用、API 鉴权、只读侧边栏、设置和原生插件管理入口。运行 `pnpm run check:host verify 0.4.0-rc.1 npm 0.3.2` 可复查注册表安装。将 0.3.1 和 0.3.2 安装包放在 `.runtime/dist` 后，可运行 `pnpm exec node scripts/registry-test.mjs 0.3.1` 模拟注册表升级并核对偏好。
 
-[兼容性工作流](https://github.com/xinyang20/dsh-decision-router/actions/workflows/compatibility.yml) 每天北京时间 10:17 及主分支相关改动后运行，也可手动触发。工作流检查各受支持次版本的最高发布版和下一个新系列。新系列通过后仅提出兼容范围变更，交由维护者审核和发版。失败时创建或复用 Issue。
+主分支和 PR 测试候选包。每天北京时间 10:17 检测 npm 的 latest 版本，也可手动选择来源。宿主矩阵覆盖最低支持版、各系列最高稳定版和最新版，以及 latest、next、alpha 标签。失败时创建或复用 Issue，恢复后关闭。自动发布工作流仅在保护版本标签、配置 npm Trusted Publishing 并设置 `NPM_TRUSTED_PUBLISHING=enabled` 后启用。
 
 测试覆盖真实 DSH 生命周期中的自动入口、手动优先、每轮保持、配置保存与失败回退，执行模型使用确定性测试替身；云端协议使用本地替身，不调用真实外部 API。已有三款本地决策模型的真实推理与 DSH 工具循环验证，这些结果不代表执行模型实际任务效果，也不构成准确率、性能或费用节省的基准。
 
