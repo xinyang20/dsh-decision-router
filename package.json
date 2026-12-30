@@ -1,6 +1,6 @@
 {
   "name": "dsh-decision-router",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": false,
   "type": "module",
   "description": "Decision-model-powered routing for DeepSeek Harness, with local inference and opt-in cloud decisions.",

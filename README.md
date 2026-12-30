@@ -21,11 +21,11 @@ dsh plugin --profile web add dsh-decision-router
 
 安装需要 Node.js `^24.22.3 || >=26.13.1` 和 pnpm。安装包已包含客户端，不会下载决策模型或启动本地服务。打开 DSH Web，按提示重启或刷新。使用前请在 DSH 中配置执行模型及其凭据。
 
-如需固定 Git 标签或从 [GitHub Release](https://github.com/xinyang20/dsh-decision-router/releases/tag/v0.3.2) 的附件恢复，可改用以下任一命令。这些来源需手动维护。
+如需固定 Git 标签或从 [GitHub Release](https://github.com/xinyang20/dsh-decision-router/releases/tag/v0.3.3) 的附件恢复，可改用以下任一命令。这些来源需手动维护。
 
 ```sh
-dsh plugin --profile web add github:xinyang20/dsh-decision-router#v0.3.2
-dsh plugin --profile web add ./dsh-decision-router-0.3.2.tgz
+dsh plugin --profile web add github:xinyang20/dsh-decision-router#v0.3.3
+dsh plugin --profile web add ./dsh-decision-router-0.3.3.tgz
 ```
 
 ## 更新与回退
@@ -38,7 +38,7 @@ dsh plugin --profile web add ./dsh-decision-router-0.3.2.tgz
 
 允许加载的范围为 `>=0.2.3-alpha.2 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-alpha.1`。保留历史预发布版例外，最后一个区间不设上限。使用 DSH `0.2.0-rc.2` 的用户请保留插件 `v0.1.0`。
 
-v0.3.2 安装验证覆盖 `0.2.3-alpha.2`、`0.2.3-alpha.4`、`0.3.0-rc.5`、`0.4.0-alpha.3` 和 `0.4.0-rc.1`。后续版本请查看 [兼容性检查](https://github.com/xinyang20/dsh-decision-router/actions/workflows/compatibility.yml)。
+v0.3.3 安装验证覆盖 `0.2.3-alpha.2`、`0.2.3-alpha.4`、`0.3.0-rc.5`、`0.4.0-rc.2` 和 `0.4.1-alpha.1`。宿主检查按已安装插件声明的范围判断 Cordis 预发布版。例如，DSH `0.4.1-alpha.1` 使用的 Cordis `4.3.1-alpha.1` 可继续测试，`4.4.0-alpha.1` 仍超出范围。后续版本请查看 [兼容性检查](https://github.com/xinyang20/dsh-decision-router/actions/workflows/compatibility.yml)。
 
 ## 首次配置
 
@@ -67,7 +67,7 @@ v0.3.2 安装验证覆盖 `0.2.3-alpha.2`、`0.2.3-alpha.4`、`0.3.0-rc.5`、`0.
 在本机单独克隆同版本仓库，用于准备和启动服务。准备 Node.js、pnpm；使用 Laya 时还需要 [uv](https://docs.astral.sh/uv/)。
 
 ```sh
-git clone --branch v0.3.2 --depth 1 https://github.com/xinyang20/dsh-decision-router.git
+git clone --branch v0.3.3 --depth 1 https://github.com/xinyang20/dsh-decision-router.git
 cd dsh-decision-router
 pnpm install --frozen-lockfile
 ```
@@ -118,10 +118,10 @@ pnpm run decision:serve
 ```sh
 pnpm run check
 pnpm --silent run check:host discover
-pnpm run check:host test 0.4.0-rc.1
+pnpm run check:host test 0.4.1-alpha.1
 ```
 
-宿主检查需要本机 Chrome。脚本将指定版本安装到 `.runtime/hosts`，在独立的 DSH_HOME 中安装插件，验证路由、工具调用、API 鉴权、只读侧边栏、设置和原生插件管理入口。运行 `pnpm run check:host verify 0.4.0-rc.1 npm 0.3.2` 可复查注册表安装。将 0.3.1 和 0.3.2 安装包放在 `.runtime/dist` 后，可运行 `pnpm exec node scripts/registry-test.mjs 0.3.1` 模拟注册表升级并核对偏好。
+宿主检查需要本机 Chrome。脚本将指定版本安装到 `.runtime/hosts`，在独立的 DSH_HOME 中安装插件，验证路由、工具调用、API 鉴权、只读侧边栏、设置和原生插件管理入口。运行 `pnpm run check:host verify 0.4.1-alpha.1 npm 0.3.3` 可复查注册表安装。将 0.3.2 和 0.3.3 安装包放在 `.runtime/dist` 后，可运行 `pnpm exec node scripts/registry-test.mjs 0.3.2` 模拟注册表升级并核对偏好。
 
 主分支和 PR 测试候选包。每天北京时间 10:17 检测 npm 的 latest 版本，也可手动选择来源。宿主矩阵覆盖最低支持版、各系列最高稳定版和最新版，以及 latest、next、alpha 标签。失败时创建或复用 Issue，恢复后关闭。自动发布工作流仅在保护版本标签、配置 npm Trusted Publishing 并设置 `NPM_TRUSTED_PUBLISHING=enabled` 后启用。
 

@@ -1,7 +1,9 @@
 import semver from 'semver';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { assertCordisPeer } from './compatibility.mjs';
 import { spawn } from 'node:child_process';
-import { access, copyFile, symlink, mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
+import { access, copyFile, realpath, symlink, mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { localEnvironment, root } from './environment.mjs';
 
@@ -63,7 +65,11 @@ if (registry) {
   const profileManifest = JSON.parse(await readFile(path.join(profileDirectory, 'package.json'), 'utf8'));
   assert.ok(semver.satisfies(expected, profileManifest.dependencies[manifest.name], { includePrerelease: true }));
 }
-if (process.env.DSH_CORDIS) assert.ok(semver.satisfies(process.env.DSH_CORDIS, installed.peerDependencies['@deepseek-ai/cordis']), 'Cordis peer mismatch');
+// Standalone verification also needs the target host's Cordis, not the development dependency.
+const cordis = process.env.DSH_EXPECT_VERSION || process.env.DSH_CORDIS !== undefined
+  ? process.env.DSH_CORDIS
+  : createRequire(await realpath(path.join(runtimeDirectory, 'package.json')))('@deepseek-ai/cordis/package.json').version;
+assertCordisPeer(installed.peerDependencies?.['@deepseek-ai/cordis'], cordis);
 await access(path.join(installedDirectory, installed.exports['./client']));
 assert.equal(await access(path.join(profileDirectory, 'compatibility.json')).then(() => true, () => false), false);
 // Keep development fixtures out of the package and resolve all plugin imports from the actual installation.

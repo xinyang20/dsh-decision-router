@@ -11,7 +11,7 @@ on:
         default: npm
       github_version:
         description: GitHub Release version without v
-        default: '0.3.2'
+        default: '0.3.3'
   pull_request:
   push:
     branches: [main]

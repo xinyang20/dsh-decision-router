@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
+import { assertCordisPeer } from '../scripts/compatibility.mjs';
 
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 // Use the same compatibility gate as the installed DSH, including prerelease handling.
@@ -36,5 +37,24 @@ test('DSH peer ranges match the open-ended engine', () => {
   assert.ok(manifest.engines.dsh.endsWith('>=0.4.0-alpha.1'));
   for (const name of ['@deepseek-ai/dsh', '@deepseek-ai/dsh-llm']) {
     assert.equal(manifest.peerDependencies[name], manifest.engines.dsh);
+  }
+});
+
+const cordisRange = manifest.peerDependencies['@deepseek-ai/cordis'];
+for (const version of ['4.2.0-alpha.1', '4.3.0', '4.3.1-alpha.1', '4.3.1-beta.1', '4.3.1-rc.1', '4.3.1']) {
+  test(`host checks accept supported Cordis ${version}`, () => assertCordisPeer(cordisRange, version));
+}
+
+for (const version of ['4.2.0-alpha.0', '4.3.0-alpha.1', '4.4.0-alpha.1', '4.4.0', 'invalid', undefined]) {
+  test(`host checks reject unsupported or missing Cordis ${version}`, () => {
+    assert.throws(() => assertCordisPeer(cordisRange, version), {
+      message: `Cordis peer mismatch: host=${version || 'missing'}, peer=${cordisRange}`,
+    });
+  });
+}
+
+test('Cordis checks reject absent and invalid plugin peer ranges', () => {
+  for (const range of [undefined, '', '  ', 'invalid']) {
+    assert.throws(() => assertCordisPeer(range, '4.3.1-alpha.1'), /Cordis peer mismatch: host=4.3.1-alpha.1, peer=(missing|invalid)$/);
   }
 });
